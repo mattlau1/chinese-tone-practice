@@ -1,6 +1,6 @@
 # Chinese Tone Practice
 
-[Open the live trainer](https://mattlau1.github.io/cantonese-tone-trainer/)
+[Open the live trainer](https://mattlau1.github.io/chinese-tone-practice/)
 
 Learn to recognize the six Cantonese tones or the four Mandarin tones by ear and match them to their Jyutping or pinyin numbers. Switch languages at the top of the page; the trainer remembers your choice. The trainer works in a browser with no account or microphone required.
 
