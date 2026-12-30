@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cantonese Tone Practice</title>
-  <link rel="stylesheet" href="style.css?v=indigo2">
+  <title>Chinese Tone Practice</title>
+  <link rel="stylesheet" href="style.css?v=mandarin1">
   <link rel="stylesheet" href="stats.css">
-  <script type="module" src="practice.js?v=indigo2"></script>
+  <script type="module" src="practice.js?v=mandarin1"></script>
 </head>
 <body>
   <main>
@@ -14,7 +14,7 @@
       <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
         <path d="M8 16v4m5-9v14m5-19v24m5-17v10m5-8v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
       </svg>
-      <h1>Cantonese Tone Practice</h1>
+      <h1>Chinese Tone Practice</h1>
       <button id="volume-toggle" popovertarget="volume-panel" aria-label="Adjust volume">
         <svg width="18" height="18" aria-hidden="true"><use href="#speaker"/></svg>
       </button>
@@ -33,6 +33,8 @@
         <span>Statistics</span>
       </button>
     </header>
+
+    <div id="language-switch" role="group" aria-label="Language"></div>
 
     <section class="quiz" aria-label="Listening quiz">
       <div class="quiz-top">
@@ -74,8 +76,9 @@
     </section>
 
     <footer>
-      <p class="shortcuts"><kbd>Space</kbd> Play &nbsp; <kbd>1–6</kbd> Answer &nbsp; <kbd>Enter</kbd> Next clip</p>
-      <p>Recordings from <a href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/">CUHK</a>, collected by <a href="https://github.com/tinnamchoi/cantonese-tone-trainer">Timothy Choi</a>.</p>
+      <p class="shortcuts"><kbd>Space</kbd> Play &nbsp; <kbd id="answer-keys">1–6</kbd> Answer &nbsp; <kbd>Enter</kbd> Next clip</p>
+      <p data-credit="cantonese">Recordings from <a href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/">CUHK</a>, collected by <a href="https://github.com/tinnamchoi/cantonese-tone-trainer">Timothy Choi</a>.</p>
+      <p data-credit="mandarin">Recordings by Chen Wang and Yue Tan from <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a>, trimmed and levelled, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </footer>
   </main>
   <dialog id="stats-dialog" aria-labelledby="stats-title">

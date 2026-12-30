@@ -1,23 +1,8 @@
-import { recordAnswer, renderStats } from './stats.js';
+import { languages, savedLanguage, saveLanguage } from './languages.js?v=mandarin1';
+import { recordAnswer, renderStats } from './stats.js?v=mandarin1';
 
-const toneNames = {
-  1: 'high flat',
-  2: 'high rising',
-  3: 'mid flat',
-  4: 'low falling',
-  5: 'low rising',
-  6: 'low flat',
-};
-const contours = {
-  1: 'M20 24H94',
-  2: 'M20 72C52 72 63 53 94 24',
-  3: 'M20 56H94',
-  4: 'M20 72Q54 87 94 88',
-  5: 'M20 72C52 72 70 67 94 56',
-  6: 'M20 72H94',
-};
-const tones = Object.keys(toneNames).map(Number);
-
+const languageSwitch = document.querySelector('#language-switch');
+const answerKeys = document.querySelector('#answer-keys');
 const toneFilter = document.querySelector('#tone-filter');
 const toneOptions = document.querySelector('#tone-options');
 const referenceAudio = document.querySelector('#reference-audio');
@@ -59,7 +44,10 @@ function updateVolume() {
 
 volumeControl.addEventListener('input', updateVolume);
 updateVolume();
-const clips = await loadClips();
+
+let languageId;
+let language;
+let clips = [];
 
 let selectedTones = [];
 let pool = [];
@@ -111,13 +99,12 @@ function playNote(frequency, start, peak) {
   bell.stop(start + 0.25);
 }
 
-async function loadClips() {
+async function loadClips(list) {
   try {
-    const response = await fetch('clips.json');
+    const response = await fetch(list);
     if (!response.ok) throw new Error('Clip list unavailable');
     return await response.json();
   } catch {
-    feedback.textContent = 'The clip list could not load. Reload the page to try again.';
     return [];
   }
 }
@@ -148,11 +135,11 @@ function showReferences() {
   const buttons = selectedTones.map(tone => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `▶ ${tone} · ${toneNames[tone]}`;
+    button.textContent = `▶ ${tone} · ${language.tones[tone].name}`;
     button.addEventListener('click', async () => {
       audio.pause();
       referenceStatus.textContent = '';
-      referenceAudio.src = `media/si${tone}.wav`;
+      referenceAudio.src = language.clipPath(language.example(tone));
       try {
         await referenceAudio.play();
       } catch (error) {
@@ -180,7 +167,7 @@ function showClip(autoplay = false) {
   current = remaining.pop();
   heard = false;
   answered = false;
-  audio.src = `media/${current}.wav`;
+  audio.src = language.clipPath(current);
   play.disabled = false;
   playLabel.textContent = 'Play clip';
   next.disabled = true;
@@ -188,6 +175,7 @@ function showClip(autoplay = false) {
 
   answers.style.setProperty('--choices', selectedTones.length);
   const buttons = selectedTones.map(tone => {
+    const { name, contour } = language.tones[tone];
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'answer';
@@ -195,11 +183,11 @@ function showClip(autoplay = false) {
     button.innerHTML = `
       <svg viewBox="0 0 114 102" aria-hidden="true" fill="none">
         <path d="M20 24H94M20 56H94M20 88H94" stroke="var(--line)"/>
-        <path d="${contours[tone]}" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="${contour}" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
       </svg>
       ${tone}
-      <span>${toneNames[tone]}</span>`;
-    button.setAttribute('aria-label', `Tone ${tone}, ${toneNames[tone]}`);
+      <span>${name}</span>`;
+    button.setAttribute('aria-label', `Tone ${tone}, ${name}`);
     button.disabled = true;
     button.addEventListener('click', () => grade(tone));
     return button;
@@ -250,7 +238,7 @@ function grade(guess) {
     streak = 0;
     next.disabled = false;
   }
-  recordAnswer(actual, guess);
+  recordAnswer(language, actual, guess);
   updateScore();
   for (const button of answers.children) {
     const tone = Number(button.dataset.tone);
@@ -260,7 +248,7 @@ function grade(guess) {
     if (tone === guess && guess !== actual) button.classList.add('incorrect');
   }
   const result = guess === actual ? 'Correct.' : 'The answer was';
-  feedback.textContent = `${result} ${current} · tone ${actual}, ${toneNames[actual]}.`;
+  feedback.textContent = `${result} ${language.spelling(current)} · tone ${actual}, ${language.tones[actual].name}.`;
 }
 
 function updateToneSelection() {
@@ -278,8 +266,56 @@ function updateToneSelection() {
   showClip();
 }
 
+function showToneOptions() {
+  const labels = Object.keys(language.tones).map(tone => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = tone;
+    input.checked = true;
+    label.append(input, ` ${tone}`);
+    return label;
+  });
+  toneOptions.replaceChildren(...labels);
+}
+
+async function showLanguage(id) {
+  languageId = id;
+  language = languages[id];
+  saveLanguage(id);
+  document.body.dataset.language = id;
+  for (const button of languageSwitch.children) {
+    button.setAttribute('aria-pressed', button.dataset.language === id);
+  }
+  answerKeys.textContent = `1–${Object.keys(language.tones).length}`;
+  clearTimeout(advanceTimer);
+  advanceTimer = undefined;
+  audio.pause();
+  referenceAudio.pause();
+  current = undefined;
+  heard = false;
+  selectedTones = [];
+  play.disabled = true;
+  next.disabled = true;
+  toneFilter.disabled = true;
+  answers.replaceChildren();
+  referenceButtons.replaceChildren();
+  toneOptions.replaceChildren();
+  feedback.textContent = 'Loading clips…';
+  const loaded = await loadClips(language.clipList);
+  if (languageId !== id) return;
+  clips = loaded;
+  if (!clips.length) {
+    feedback.textContent = 'The clip list could not load. Reload the page to try again.';
+    return;
+  }
+  showToneOptions();
+  toneFilter.disabled = false;
+  updateToneSelection();
+}
+
 openStats.addEventListener('click', () => {
-  renderStats();
+  renderStats(language);
   stats.showModal();
   audio.pause();
   referenceAudio.pause();
@@ -289,37 +325,36 @@ stats.addEventListener('close', () => {
   if (advanceTimer !== undefined && !stats.open) showClip(true);
 });
 
-if (clips.length) {
-  for (const tone of tones) {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.value = tone;
-    input.checked = true;
-    label.append(input, ` ${tone}`);
-    toneOptions.append(label);
-  }
-  toneFilter.disabled = false;
-  toneOptions.addEventListener('change', updateToneSelection);
-  play.addEventListener('click', playClip);
-  next.addEventListener('click', () => {
-    showClip(true);
-    play.focus();
-  });
+toneOptions.addEventListener('change', updateToneSelection);
+play.addEventListener('click', playClip);
+next.addEventListener('click', () => {
+  showClip(true);
+  play.focus();
+});
 
-  document.addEventListener('keydown', event => {
-    if (stats.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-        toneOptions.contains(event.target) || event.target.id === 'volume-toggle') return;
-    if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
-      event.preventDefault();
-      void playClip();
-    } else if (event.key === 'Enter' && !next.disabled && event.target !== next &&
-               !referenceButtons.contains(event.target)) {
-      event.preventDefault();
-      next.click();
-    } else if (/^[1-6]$/.test(event.key)) {
-      grade(Number(event.key));
-    }
+document.addEventListener('keydown', event => {
+  if (stats.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+      toneOptions.contains(event.target) || event.target.id === 'volume-toggle') return;
+  if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
+    event.preventDefault();
+    void playClip();
+  } else if (event.key === 'Enter' && !next.disabled && event.target !== next &&
+             !referenceButtons.contains(event.target) &&
+             !languageSwitch.contains(event.target)) {
+    event.preventDefault();
+    next.click();
+  } else if (Object.hasOwn(language.tones, event.key)) {
+    grade(Number(event.key));
+  }
+});
+for (const [id, { name }] of Object.entries(languages)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.language = id;
+  button.textContent = name;
+  button.addEventListener('click', () => {
+    if (id !== languageId) void showLanguage(id);
   });
-  updateToneSelection();
+  languageSwitch.append(button);
 }
+await showLanguage(savedLanguage());

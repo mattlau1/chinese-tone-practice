@@ -1,15 +1,15 @@
-const key = 'tone-practice.stats.v1';
-let temporary;
+const temporary = {};
 
-function readStats() {
-  if (temporary) return temporary;
-  const empty = { days: {}, counts: Array(36).fill(0) };
+function readStats({ statsKey, tones }) {
+  if (temporary[statsKey]) return temporary[statsKey];
+  const cells = Object.keys(tones).length ** 2;
+  const empty = { days: {}, counts: Array(cells).fill(0) };
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(statsKey);
     if (!raw) return empty;
     const { days, counts } = JSON.parse(raw);
     const valid = n => Number.isSafeInteger(n) && n >= 0;
-    if (Array.isArray(counts) && counts.length === 36 && counts.every(valid) &&
+    if (Array.isArray(counts) && counts.length === cells && counts.every(valid) &&
         days && typeof days === 'object' && !Array.isArray(days) &&
         Object.entries(days).every(([date, pair]) =>
           /^\d{4}-\d\d-\d\d$/.test(date) && Array.isArray(pair) &&
@@ -17,24 +17,25 @@ function readStats() {
       return { days, counts };
     }
   } catch {
-    temporary = empty;
+    temporary[statsKey] = empty;
   }
   return empty;
 }
 
-export function recordAnswer(actual, guess) {
-  const stats = readStats();
+export function recordAnswer(language, actual, guess) {
+  const { statsKey, tones } = language;
+  const stats = readStats(language);
   const now = new Date();
   const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const day = stats.days[date] ??= [0, 0];
   if (actual === guess) day[0]++;
   day[1]++;
-  stats.counts[(actual - 1) * 6 + guess - 1]++;
-  if (!temporary) {
+  stats.counts[(actual - 1) * Object.keys(tones).length + guess - 1]++;
+  if (!temporary[statsKey]) {
     try {
-      localStorage.setItem(key, JSON.stringify(stats));
+      localStorage.setItem(statsKey, JSON.stringify(stats));
     } catch {
-      temporary = stats;
+      temporary[statsKey] = stats;
     }
   }
 }
@@ -49,8 +50,8 @@ function dayBar(date, [correct, total]) {
   </li>`;
 }
 
-function toneRow(counts, i) {
-  const row = counts.slice(i * 6, i * 6 + 6);
+function toneRow(counts, i, size) {
+  const row = counts.slice(i * size, i * size + size);
   const total = row.reduce((a, b) => a + b);
   const rate = total ? Math.round(100 * row[i] / total) : 0;
   return `<li>Tone ${i + 1}
@@ -60,16 +61,18 @@ function toneRow(counts, i) {
   </li>`;
 }
 
-export function renderStats() {
-  const { days, counts } = readStats();
+export function renderStats(language) {
+  const { days, counts } = readStats(language);
+  const size = Object.keys(language.tones).length;
+  document.querySelector('#stats-title').textContent = `${language.name} statistics`;
   const dates = Object.keys(days).sort().slice(-14);
   const content = document.querySelector('#stats-content');
-  const note = temporary ? 'Browser storage unavailable. New answers last until reload.' : 'Saved only in this browser.';
+  const note = temporary[language.statsKey] ? 'Browser storage unavailable. New answers last until reload.' : 'Saved only in this browser.';
   if (!dates.length) {
     content.innerHTML = `<p>Answer a clip to see your progress here.</p><small>${note}</small>`;
     return;
   }
-  const mistakes = counts.map((count, i) => ({ count, actual: Math.floor(i / 6) + 1, guess: i % 6 + 1 }))
+  const mistakes = counts.map((count, i) => ({ count, actual: Math.floor(i / size) + 1, guess: i % size + 1 }))
     .filter(item => item.count && item.actual !== item.guess)
     .sort((a, b) => b.count - a.count).slice(0, 3);
   const [correct, total] = days[dates.at(-1)];
@@ -78,7 +81,7 @@ export function renderStats() {
     <p>Latest · ${Math.round(100 * correct / total)}% (${correct}/${total})</p>
     <ol class="stats-days">${dates.map(date => dayBar(date, days[date])).join('')}</ol>
     <h3>Accuracy by tone <small>All time</small></h3>
-    <ul class="stats-tones">${Array.from({ length: 6 }, (_, i) => toneRow(counts, i)).join('')}</ul>
+    <ul class="stats-tones">${Array.from({ length: size }, (_, i) => toneRow(counts, i, size)).join('')}</ul>
     <h3>Common mix-ups <small>All time</small></h3>
     ${mistakes.length ? `<ul>${mistakes.map(({ count, actual, guess }) =>
       `<li>Tone ${actual} mistaken for ${guess}<strong>${count}×</strong></li>`).join('')}</ul>` : '<p>No mix-ups yet.</p>'}

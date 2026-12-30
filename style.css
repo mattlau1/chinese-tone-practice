@@ -42,6 +42,11 @@ h1, #stats-title { font-size: clamp(17px, 3.5vw, 23px); letter-spacing: -.04em; 
 h1 { margin-right: auto; }
 #volume-toggle { display: none; }
 #open-stats { padding: 10px 15px; font-size: 14px; gap: 9px; }
+#language-switch { display: flex; gap: 4px; width: fit-content; margin-bottom: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+#language-switch button { padding: 8px 18px; border: none; border-radius: 10px; font-size: 14px; }
+#language-switch [aria-pressed="true"] { color: white; background: var(--accent); }
+[data-language="cantonese"] [data-credit="mandarin"], [data-language="mandarin"] [data-credit="cantonese"] { display: none; }
+[data-language="mandarin"] .reference-buttons { --example-columns: 4; }
 .quiz {
   padding: 0 var(--pad) var(--pad);
   background: white;
@@ -141,7 +146,7 @@ label:has(:checked) { color: white; background: var(--accent); border-color: tra
 label input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
 .reference { padding: 22px 0; }
 .reference p, footer { font-size: 13px; color: var(--muted); }
-.reference-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.reference-buttons { display: grid; grid-template-columns: repeat(var(--example-columns, 3), 1fr); gap: 8px; margin-top: 14px; }
 .reference-buttons button { font-size: 14px; min-height: 44px; }
 footer { padding: 20px 0; text-align: center; font-size: 12px; }
 .shortcuts { margin-bottom: 16px; font-size: 13px; }
@@ -157,6 +162,7 @@ dialog form button { width: 38px; height: 38px; font-size: 22px; }
 }
 @media (max-width: 640px) {
   .answers { grid-template-columns: repeat(min(var(--choices, 6), 3), 1fr); gap: 10px; }
+  [data-language="mandarin"] .answers[style*="--choices: 4"] { grid-template-columns: repeat(2, 1fr); }
   .answer { font-size: 24px; padding-bottom: 9px; }
   .answer svg { max-width: 76px; }
   .answer span { font-size: 12px; }
@@ -192,6 +198,8 @@ dialog form button { width: 38px; height: 38px; font-size: 22px; }
   legend { float: none; padding-top: 20px; }
   .tone-options { justify-content: space-between; margin-top: -10px; }
   .reference-buttons { grid-template-columns: repeat(2, 1fr); }
+  #language-switch { width: auto; }
+  #language-switch button { flex: 1; min-height: 40px; }
   .reference-buttons button { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
